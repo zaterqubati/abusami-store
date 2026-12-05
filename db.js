@@ -23,7 +23,7 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
   /* ---------- الوضع التجريبي ---------- */
-  const KEY = 'zaad_demo_v1';
+  const KEY = 'zaad_demo_v2';
   let mem = null;
   function seed() {
     const cats = ['أدوات كتابية', 'دفاتر وكراسات', 'كتب وقصص', 'حقائب مدرسية', 'رسم وفنون', 'مستلزمات المكاتب', 'آلات حاسبة']
@@ -48,7 +48,7 @@
         P('آلة حاسبة علمية', 6, 6500, 7500, 10, 0, 'آلة حاسبة علمية 240 دالة لطلاب الثانوي والجامعة.')
       ],
       orders: [],
-      settings: { id: 1, store_name: 'زاد ZAAD', whatsapp: '967771766147', phone: '771766147', address: 'المنصورة - كابوتا - شارع التسعين', delivery_fee: 500, currency: 'ر.ي', announcement: 'توصيل لجميع أحياء المدينة — اطلب الآن وادفع عند الاستلام' }
+      settings: { id: 1, store_name: 'زاد ZAAD', whatsapp: '967775290084', phone: '771766147', address: 'المنصورة - كابوتا - شارع التسعين', delivery_fee: 500, currency: 'ر.ي', announcement: 'توصيل لجميع أحياء المدينة — اطلب الآن وادفع عند الاستلام' }
     };
   }
   function L() {
