@@ -30,12 +30,12 @@ jobs:
           cp -r icons build/www/
           cd build
           cat > package.json <<'JSON'
-          { "name": "abusami-store", "version": "1.0.0", "private": true }
+          { "name": "zaad-store", "version": "1.0.0", "private": true }
           JSON
           cat > capacitor.config.json <<'JSON'
           {
-            "appId": "com.abusami.store",
-            "appName": "مكتبة أبو سامي AS",
+            "appId": "com.zaad.store",
+            "appName": "زاد ZAAD",
             "webDir": "www",
             "android": { "allowMixedContent": false },
             "server": { "androidScheme": "https" }
@@ -65,16 +65,16 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: AbuSami-APK
+          name: ZAAD-APK
           path: build/android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: حفظ APK في فرع apk (رابط تحميل ثابت)
         run: |
-          mkdir -p /tmp/out && cp build/android/app/build/outputs/apk/debug/app-debug.apk /tmp/out/AbuSami-AS.apk
+          mkdir -p /tmp/out && cp build/android/app/build/outputs/apk/debug/app-debug.apk /tmp/out/ZAAD.apk
           cd /tmp/out
           git init -q -b apk
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add AbuSami-AS.apk
+          git add ZAAD.apk
           git commit -q -m "APK ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" apk

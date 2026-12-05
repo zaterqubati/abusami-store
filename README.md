@@ -1,4 +1,4 @@
-# متجر مكتبة أبو سامي AS — دليل التشغيل من الجوال
+# متجر زاد ZAAD — دليل التشغيل من الجوال
 
 ## محتويات المشروع
 | الملف | وظيفته |
@@ -27,7 +27,7 @@ termux-setup-storage
 cd ~ && mkdir abusami-store && cd abusami-store
 unzip /sdcard/Download/abusami-store.zip
 nano config.js        # الصق الرابط والمفتاح ثم Ctrl+O للحفظ و Ctrl+X للخروج
-git init && git add . && git commit -m "متجر مكتبة أبو سامي AS"
+git init && git add . && git commit -m "متجر زاد ZAAD"
 git branch -M main
 git remote add origin https://github.com/اسم_حسابك/abusami-store.git
 git push -u origin main   # كلمة المرور = Personal Access Token
@@ -41,7 +41,7 @@ git push -u origin main   # كلمة المرور = Personal Access Token
 ولوحة التحكم على: `.../abusami-store/admin.html`
 
 ## الخطوة 4: تطبيق الأندرويد APK
-مع كل `git push` يبدأ البناء تلقائياً. افتح تبويب **Actions** ← آخر تشغيل ← بعد ~5 دقائق انزل لأسفل إلى **Artifacts** ← حمّل **AbuSami-APK** (ملف zip بداخله `app-debug.apk`) ← ثبّته وشاركه مع الزبائن.
+مع كل `git push` يبدأ البناء تلقائياً. افتح تبويب **Actions** ← آخر تشغيل ← بعد ~5 دقائق انزل لأسفل إلى **Artifacts** ← حمّل **ZAAD-APK** (ملف zip بداخله `app-debug.apk`) ← ثبّته وشاركه مع الزبائن.
 
 ## الاستخدام اليومي
 - **إضافة منتج**: لوحة التحكم ← المنتجات ← «+ منتج جديد» ← صوّر المنتج بالجوال مباشرة.

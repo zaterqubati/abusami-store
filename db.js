@@ -1,4 +1,4 @@
-/* طبقة البيانات — مكتبة أبو سامي AS
+/* طبقة البيانات — زاد ZAAD
    تعمل بوضعين: تجريبي (localStorage) أو حقيقي (Supabase) حسب config.js */
 (function () {
   const cfg = window.APP_CONFIG || {};
@@ -23,7 +23,7 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
   /* ---------- الوضع التجريبي ---------- */
-  const KEY = 'abusami_demo_v4';
+  const KEY = 'zaad_demo_v1';
   let mem = null;
   function seed() {
     const cats = ['أدوات كتابية', 'دفاتر وكراسات', 'كتب وقصص', 'حقائب مدرسية', 'رسم وفنون', 'مستلزمات المكاتب', 'آلات حاسبة']
@@ -48,7 +48,7 @@
         P('آلة حاسبة علمية', 6, 6500, 7500, 10, 0, 'آلة حاسبة علمية 240 دالة لطلاب الثانوي والجامعة.')
       ],
       orders: [],
-      settings: { id: 1, store_name: 'مكتبة أبو سامي AS', whatsapp: '967771766147', phone: '771766147', address: 'المنصورة - كابوتا - شارع التسعين', delivery_fee: 500, currency: 'ر.ي', announcement: 'توصيل لجميع أحياء المدينة — اطلب الآن وادفع عند الاستلام' }
+      settings: { id: 1, store_name: 'زاد ZAAD', whatsapp: '967771766147', phone: '771766147', address: 'المنصورة - كابوتا - شارع التسعين', delivery_fee: 500, currency: 'ر.ي', announcement: 'توصيل لجميع أحياء المدينة — اطلب الآن وادفع عند الاستلام' }
     };
   }
   function L() {
@@ -142,7 +142,7 @@
     },
 
     async createOrder(o) {
-      const order = { ...o, order_no: 'AS-' + Date.now().toString(36).toUpperCase().slice(-6), status: 'new' };
+      const order = { ...o, order_no: 'ZD-' + Date.now().toString(36).toUpperCase().slice(-6), status: 'new' };
       if (!ONLINE) { const d = L(); d.orders.unshift({ ...order, id: uid(), created_at: new Date().toISOString() }); save(); return order; }
       chk(await (await client()).from('orders').insert(order));
       return order;

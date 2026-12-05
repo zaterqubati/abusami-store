@@ -1,4 +1,4 @@
--- ===== قاعدة بيانات مكتبة أبو سامي AS =====
+-- ===== قاعدة بيانات زاد ZAAD =====
 -- انسخ هذا الملف كاملاً والصقه في Supabase → SQL Editor → New query → Run
 
 create extension if not exists pgcrypto;
@@ -41,7 +41,7 @@ create table if not exists orders (
 
 create table if not exists settings (
   id int primary key default 1 check (id = 1),
-  store_name text default 'مكتبة أبو سامي AS',
+  store_name text default 'زاد ZAAD',
   whatsapp text default '967771766147',
   phone text default '771766147',
   address text default 'المنصورة - كابوتا - شارع التسعين',
