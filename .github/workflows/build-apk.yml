@@ -1,0 +1,66 @@
+name: بناء تطبيق أندرويد APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: تجهيز ملفات التطبيق
+        run: |
+          mkdir -p build/www
+          cp index.html admin.html config.js db.js manifest.json sw.js icon.svg build/www/
+          cp -r icons build/www/
+          cd build
+          cat > package.json <<'JSON'
+          { "name": "abusami-store", "version": "1.0.0", "private": true }
+          JSON
+          cat > capacitor.config.json <<'JSON'
+          {
+            "appId": "com.abusami.store",
+            "appName": "مكتبة أبو سامي AS",
+            "webDir": "www",
+            "android": { "allowMixedContent": false },
+            "server": { "androidScheme": "https" }
+          }
+          JSON
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+      - name: إنشاء مشروع أندرويد
+        working-directory: build
+        run: |
+          npx cap add android
+          npx cap sync android
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              cp ../icons/icon-$s.png $RES/mipmap-$n/$f.png
+            done
+          done
+
+      - name: بناء APK
+        working-directory: build/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AbuSami-APK
+          path: build/android/app/build/outputs/apk/debug/app-debug.apk

@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>إدارة مكتبة أبو سامي AS</title>
+<meta name="theme-color" content="#1c3f94">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: لوحة عمل هادئة وواضحة لصاحب المكتبة على جواله
+   IDEA: دفتر حسابات المكتبة — أعمدة مرتبة وأرقام واضحة
+   PICTURE: الطلبات الجديدة أولاً كبطاقات، ثم قوائم المنتجات بصورها
+   COLOUR and TYPE: نفس ألوان المتجر: أزرق الحبر، أصفر القلم، أحمر الهامش؛ Reem Kufi + Tajawal
+   LAYOUT: شريط علوي، أرقام اليوم، تبويبات، ثم المحتوى في عمود واحد على الجوال */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fb,#0f1529);--paper:light-dark(#fff,#18223d);--ink:light-dark(#17213b,#eef1fa);--mute:light-dark(#5d6680,#a6b0cc);--line:light-dark(#dfe5f3,#2a3658);--blue:#1c3f94;--blue2:light-dark(#1c3f94,#7fa2ff);--yel:#ffc629;--red:#e0453a;--ok:#1f8a4c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Reem Kufi",Tajawal,sans-serif;margin:0;line-height:1.2}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.btn{height:46px;border:0;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;padding:0 16px;white-space:nowrap}
+.btn.y{background:var(--yel);color:#1a1a1a}.btn.r{background:var(--red)}.btn.g{background:var(--bg);color:var(--ink);border:2px solid var(--line)}
+.btn.sm{height:40px;padding:0 12px;font-size:14px}
+.f{width:100%;height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+textarea.f{height:96px;padding:10px 12px;resize:vertical}
+.f:focus{border-color:var(--blue2);outline:none}
+label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px}
+.mute{color:var(--mute);font-size:14px}
+.num{white-space:nowrap;font-weight:800}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--blue);color:#fff;box-shadow:0 2px 0 var(--yel)}
+.top .wrap{display:flex;align-items:center;gap:10px;height:60px}
+.top h1{font-size:20px;flex:1}
+.top a,.top button{color:#fff;background:rgba(255,255,255,.12);border:0;border-radius:10px;height:40px;padding:0 12px;display:flex;align-items:center;text-decoration:none;font-weight:700;font-size:14px}
+.demo{background:var(--yel);color:#2a2200;font-weight:700;font-size:14px;padding:8px 14px;text-align:center}
+.demo[hidden]{display:none}
+</style>
+<header class="top"><div class="wrap"><h1>لوحة تحكم المكتبة</h1><a href="index.html" target="_blank">عرض المتجر</a><button id="out" hidden>خروج</button></div></header>
+<div class="demo" id="demo" hidden>وضع تجريبي: البيانات محفوظة في هذا الجهاز فقط. اربط Supabase في ملف config.js ليظهر كل شيء للزبائن.</div>
+
+<style>
+.login{max-width:400px;margin:40px auto}
+.err{color:var(--red);font-weight:700;min-height:1.4em;margin:8px 0;font-size:14px}
+</style>
+<section class="wrap" id="loginBox" hidden>
+  <form class="card login" id="loginForm">
+    <h2>تسجيل دخول الإدارة</h2>
+    <label for="em">البريد الإلكتروني</label><input class="f" id="em" type="email" autocomplete="username" dir="ltr" required>
+    <label for="pw">كلمة المرور</label><input class="f" id="pw" type="password" autocomplete="current-password" dir="ltr" required>
+    <div class="err" id="lerr"></div>
+    <button class="btn" style="width:100%">دخول</button>
+  </form>
+</section>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:clamp(20px,4vw,28px);color:var(--blue2);white-space:nowrap}
+.stat span{font-size:13px;color:var(--mute)}
+@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:2px solid var(--line);margin-bottom:14px;scrollbar-width:none}
+.tabs button{flex:none;height:46px;border:0;background:none;padding:0 14px;font-weight:800;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected=true]{color:var(--blue2);border-color:var(--yel)}
+.pane[hidden]{display:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools .f{flex:1 1 160px;width:auto}
+</style>
+<main class="wrap" id="app" hidden>
+  <div class="stats">
+    <div class="stat"><b id="sNew">0</b><span>طلبات جديدة</span></div>
+    <div class="stat"><b id="sToday">0</b><span>مبيعات اليوم</span></div>
+    <div class="stat"><b id="sProd">0</b><span>منتج معروض</span></div>
+    <div class="stat"><b id="sOut">0</b><span>نفدت كميتها</span></div>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-tab="orders" aria-selected="true">الطلبات</button>
+    <button role="tab" data-tab="products" aria-selected="false">المنتجات</button>
+    <button role="tab" data-tab="cats" aria-selected="false">الأقسام</button>
+    <button role="tab" data-tab="import" aria-selected="false">رفع جماعي</button>
+    <button role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
+  </div>
+
+<style>
+.ord{margin-bottom:10px}
+.oh{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.oh code{font-weight:800;direction:ltr;display:inline-block}
+.st{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:800}
+.st.new{background:#ffe9a8;color:#5a4200}.st.prep{background:#d6e2ff;color:#16367f}.st.done{background:#cdeedb;color:#11502b}.st.cancel{background:#f6d3d0;color:#7d1d15}
+.oi{margin:8px 0;padding:8px 0;border-block:1px dashed var(--line);font-size:15px}
+.oi div{display:flex;justify-content:space-between;gap:8px}
+.oa{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.oa select{height:40px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px}
+.oa a{color:var(--blue2);font-weight:700}
+.none{text-align:center;color:var(--mute);padding:40px 10px}
+</style>
+  <section class="pane" id="p-orders">
+    <div class="tools"><select class="f" id="ofil" aria-label="تصفية"><option value="">كل الطلبات</option><option value="new">جديد</option><option value="prep">قيد التجهيز</option><option value="done">تم التسليم</option><option value="cancel">ملغي</option></select><button class="btn g" id="reload">تحديث</button></div>
+    <div id="olist"></div>
+  </section>
+
+<style>
+.pl{display:grid;gap:8px}
+.pr{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px}
+.pr .t{width:64px;height:64px;border-radius:10px;background:#eef1f8;overflow:hidden;display:grid;place-items:center;color:var(--mute);font-size:12px;text-align:center}
+.pr .t img{width:100%;height:100%;object-fit:cover}
+.pr b{display:block;font-size:15px;line-height:1.3}
+.pr .m{font-size:13px;color:var(--mute)}
+.off{opacity:.5}
+</style>
+  <section class="pane" id="p-products" hidden>
+    <div class="tools"><input class="f" id="pq" type="search" placeholder="بحث في المنتجات"><select class="f" id="pcat" aria-label="القسم"></select><button class="btn y" id="newP">+ منتج جديد</button></div>
+    <div class="pl" id="plist"></div>
+  </section>
+
+  <section class="pane" id="p-cats" hidden>
+    <form class="tools" id="catForm"><input class="f" id="catName" placeholder="اسم القسم الجديد" required><button class="btn">إضافة قسم</button></form>
+    <div class="pl" id="clist"></div>
+  </section>
+
+<style>
+.imp ol{padding-inline-start:20px;margin:6px 0}
+.imp pre{background:var(--bg);border-radius:10px;padding:10px;overflow-x:auto;direction:ltr;text-align:left;font-size:13px}
+</style>
+  <section class="pane imp" id="p-import" hidden>
+    <div class="card">
+      <h3>رفع كل المنتجات دفعة واحدة من Excel</h3>
+      <ol>
+        <li>جهّز ملف Excel بهذه الأعمدة بالترتيب: <b>الاسم، السعر، القسم، الكمية، الوصف، السعر_قبل_الخصم</b></li>
+        <li>احفظه بصيغة <b>CSV UTF-8</b> (من Excel: حفظ باسم ← CSV UTF-8)</li>
+        <li>اختر الملف هنا، راجع المعاينة، ثم اضغط «استيراد». الأقسام الجديدة تُنشأ تلقائياً.</li>
+      </ol>
+      <pre id="tpl">الاسم,السعر,القسم,الكمية,الوصف,السعر_قبل_الخصم
+دفتر 100 ورقة,600,دفاتر وكراسات,120,غلاف مقوى,
+قلم جاف أزرق,100,أدوات كتابية,500,,150</pre>
+      <button class="btn g sm" id="copyTpl">نسخ النموذج</button>
+      <label for="csv">ملف CSV</label><input class="f" id="csv" type="file" accept=".csv,text/csv" style="padding-top:9px">
+      <div id="prev" class="mute" style="margin-top:10px"></div>
+      <button class="btn" id="doImp" hidden style="margin-top:10px">استيراد</button>
+      <p class="mute">بعد الاستيراد أضف الصور من تبويب «المنتجات» بالضغط على أي منتج وتصويره مباشرة بالجوال.</p>
+    </div>
+  </section>
+
+  <section class="pane" id="p-settings" hidden>
+    <form class="card" id="setForm">
+      <label for="s_name">اسم المتجر</label><input class="f" id="s_name">
+      <label for="s_wa">رقم واتساب لاستقبال الطلبات (مع مفتاح الدولة)</label><input class="f" id="s_wa" dir="ltr" placeholder="9677xxxxxxxx" inputmode="tel">
+      <label for="s_ph">رقم التواصل الظاهر للزبائن</label><input class="f" id="s_ph" dir="ltr" inputmode="tel">
+      <label for="s_ad">عنوان المكتبة</label><input class="f" id="s_ad">
+      <label for="s_fee">رسوم التوصيل</label><input class="f" id="s_fee" type="number" min="0" inputmode="numeric">
+      <label for="s_cur">العملة</label><input class="f" id="s_cur">
+      <label for="s_ann">شريط الإعلان أعلى المتجر</label><input class="f" id="s_ann">
+      <div class="err" id="serr"></div>
+      <button class="btn" style="width:100%">حفظ الإعدادات</button>
+      <button type="button" class="btn g" id="resetDemo" hidden style="width:100%;margin-top:10px">إرجاع البيانات التجريبية</button>
+    </form>
+  </section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:40;background:rgba(10,16,35,.55);display:flex;align-items:flex-end;justify-content:center}
+.ov[hidden]{display:none}
+.sheet{background:var(--paper);width:min(560px,100%);max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.ov{align-items:center}.sheet{border-radius:22px}}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.x{width:44px;height:44px;border-radius:12px;border:0;background:var(--bg);font-size:20px}
+.imgbox{margin-top:12px;display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;align-items:center}
+.imgbox .t{width:110px;height:110px;border-radius:14px;background:#eef1f8;overflow:hidden;display:grid;place-items:center;color:var(--mute);font-size:13px;text-align:center}
+.imgbox .t img{width:100%;height:100%;object-fit:cover}
+.pick{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 14px;border-radius:12px;background:var(--yel);color:#1a1a1a;font-weight:800;cursor:pointer}
+.pick input{display:none}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chk{display:flex;gap:18px;margin-top:12px;flex-wrap:wrap}
+.chk label{display:flex;align-items:center;gap:8px;margin:0;font-weight:700}
+.chk input{width:22px;height:22px}
+.acts{display:flex;gap:8px;margin-top:14px}
+.acts .btn{flex:1}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:10px 18px;border-radius:12px;z-index:60;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => /^(https?:|data:image\/)/i.test(u || '') ? u : '';
+let S = {}, cats = [], prods = [], orders = [], editing = null, newImg = null, parsed = [];
+const money = n => Number(n || 0).toLocaleString('en-US') + ' ' + (S.currency || 'ر.ي');
+const STAT = {new: 'جديد', prep: 'قيد التجهيز', done: 'تم التسليم', cancel: 'ملغي'};
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+const ymd = d => { const x = new Date(d); return x.getFullYear() + '-' + x.getMonth() + '-' + x.getDate(); };
+
+/* تأكيد داخل الصفحة بدل confirm() */
+function ask(text, okText, fn) {
+  $('#sheet').innerHTML = `<div class="sh"><h3>${esc(text)}</h3></div><div class="acts"><button class="btn r" id="yes">${esc(okText)}</button><button class="btn g" data-close>إلغاء</button></div>`;
+  $('#ov').hidden = false;
+  $('#yes').onclick = async () => { $('#ov').hidden = true; try { await fn(); } catch (e) { toast('خطأ: ' + e.message); } };
+}
+
+async function loadAll() {
+  [S, cats, prods, orders] = await Promise.all([DB.settings(), DB.categories(), DB.products(true), DB.orders()]);
+  renderAll();
+}
+function renderAll() { renderStats(); renderOrders(); renderCatSel(); renderProducts(); renderCats(); fillSettings(); }
+
+function renderStats() {
+  const today = ymd(new Date());
+  $('#sNew').textContent = orders.filter(o => o.status === 'new').length;
+  $('#sToday').textContent = money(orders.filter(o => o.status !== 'cancel' && ymd(o.created_at) === today).reduce((a, o) => a + Number(o.total || 0), 0));
+  $('#sProd').textContent = prods.filter(p => p.active).length;
+  $('#sOut').textContent = prods.filter(p => p.stock !== null && p.stock !== '' && Number(p.stock) <= 0).length;
+}
+
+function renderOrders() {
+  const f = $('#ofil').value, list = orders.filter(o => !f || o.status === f);
+  $('#olist').innerHTML = list.length ? list.map(o => {
+    const ph = String(o.phone || '').replace(/\D/g, ''), wa = ph.length <= 9 ? '967' + ph : ph;
+    return `<div class="card ord"><div class="oh"><div><b>${esc(o.customer_name)}</b> <span class="st ${esc(o.status)}">${esc(STAT[o.status] || o.status)}</span><div class="mute"><code>${esc(o.order_no)}</code> • ${new Date(o.created_at).toLocaleString('ar-EG', {dateStyle: 'medium', timeStyle: 'short'})}</div></div><span class="num" style="font-size:18px;color:var(--blue2)">${money(o.total)}</span></div>
+    <div class="oi">${(o.items || []).map(i => `<div><span>${esc(i.name)} × ${esc(i.qty)}</span><span class="num">${money(i.price * i.qty)}</span></div>`).join('')}
+    <div class="mute"><span>التوصيل</span><span class="num">${money(o.delivery_fee)}</span></div></div>
+    <div class="mute">العنوان: ${esc(o.address)}${o.notes ? '<br>ملاحظات: ' + esc(o.notes) : ''}</div>
+    <div class="oa" style="margin-top:8px"><span dir="ltr">${esc(o.phone)}</span> <a href="tel:${esc(ph)}">اتصال</a> <a target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}">واتساب</a>
+      <select data-ost="${esc(o.id)}" aria-label="الحالة">${Object.keys(STAT).map(k => `<option value="${k}" ${k === o.status ? 'selected' : ''}>${STAT[k]}</option>`).join('')}</select>
+      <button class="btn g sm" data-odel="${esc(o.id)}">حذف</button></div></div>`;
+  }).join('') : '<div class="none">لا توجد طلبات بعد. عندما يطلب زبون من المتجر سيظهر طلبه هنا.</div>';
+}
+
+function renderCatSel() {
+  $('#pcat').innerHTML = '<option value="">كل الأقسام</option>' + cats.map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+}
+function renderProducts() {
+  const q = $('#pq').value.trim().toLowerCase(), c = $('#pcat').value;
+  const list = prods.filter(p => (!c || p.category_id === c) && (!q || p.name.toLowerCase().includes(q)));
+  $('#plist').innerHTML = list.length ? list.map(p => {
+    const cn = (cats.find(x => x.id === p.category_id) || {}).name || 'بدون قسم';
+    return `<div class="pr ${p.active ? '' : 'off'}"><div class="t">${safeUrl(p.image_url) ? `<img src="${esc(safeUrl(p.image_url))}" alt="" loading="lazy">` : 'بدون صورة'}</div>
+    <div><b>${esc(p.name)}</b><div class="m"><span class="num">${money(p.price)}</span> • ${esc(cn)} • الكمية: ${p.stock === null || p.stock === '' ? '—' : esc(p.stock)}${p.featured ? ' • مميز' : ''}${p.active ? '' : ' • مخفي'}</div></div>
+    <button class="btn g sm" data-edit="${esc(p.id)}">تعديل</button></div>`;
+  }).join('') : '<div class="none">لا توجد منتجات. اضغط «+ منتج جديد» أو استخدم «رفع جماعي».</div>';
+}
+
+function renderCats() {
+  $('#clist').innerHTML = cats.map((c, i) => `<div class="pr" style="grid-template-columns:minmax(0,1fr) auto auto auto"><div><b>${esc(c.name)}</b><div class="m">${prods.filter(p => p.category_id === c.id).length} منتج</div></div>
+    <button class="btn g sm" data-up="${i}" aria-label="لأعلى" ${i ? '' : 'disabled'}>▲</button><button class="btn g sm" data-ren="${esc(c.id)}">تسمية</button><button class="btn g sm" data-cdel="${esc(c.id)}">حذف</button></div>`).join('') || '<div class="none">لا توجد أقسام.</div>';
+}
+
+function fillSettings() {
+  const m = {s_name: 'store_name', s_wa: 'whatsapp', s_ph: 'phone', s_ad: 'address', s_fee: 'delivery_fee', s_cur: 'currency', s_ann: 'announcement'};
+  Object.entries(m).forEach(([id, k]) => { $('#' + id).value = S[k] ?? ''; });
+}
+
+function productForm(p) {
+  editing = p; newImg = null;
+  const img = p && safeUrl(p.image_url);
+  $('#sheet').innerHTML = `<div class="sh"><h3>${p ? 'تعديل منتج' : 'منتج جديد'}</h3><button class="x" data-close aria-label="إغلاق">✕</button></div>
+  <form id="pf">
+    <div class="imgbox"><div class="t" id="pimg">${img ? `<img src="${esc(img)}" alt="">` : 'بدون صورة'}</div>
+      <div><label class="pick">تصوير / اختيار صورة<input type="file" accept="image/*" id="pfile"></label><p class="mute" style="margin:6px 0 0">تُصغّر الصورة تلقائياً لتوفير المساحة.</p></div></div>
+    <label for="f_name">اسم المنتج</label><input class="f" id="f_name" required value="${esc(p?.name)}">
+    <div class="two"><div><label for="f_price">السعر</label><input class="f" id="f_price" type="number" min="0" inputmode="numeric" required value="${esc(p?.price)}"></div>
+    <div><label for="f_old">السعر قبل الخصم</label><input class="f" id="f_old" type="number" min="0" inputmode="numeric" value="${esc(p?.old_price)}"></div></div>
+    <div class="two"><div><label for="f_cat">القسم</label><select class="f" id="f_cat"><option value="">بدون قسم</option>${cats.map(c => `<option value="${esc(c.id)}" ${p?.category_id === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
+    <div><label for="f_stock">الكمية المتوفرة</label><input class="f" id="f_stock" type="number" min="0" inputmode="numeric" placeholder="اتركه فارغاً = غير محدود" value="${esc(p?.stock)}"></div></div>
+    <label for="f_desc">الوصف</label><textarea class="f" id="f_desc">${esc(p?.description)}</textarea>
+    <div class="chk"><label><input type="checkbox" id="f_act" ${!p || p.active ? 'checked' : ''}> ظاهر في المتجر</label><label><input type="checkbox" id="f_feat" ${p?.featured ? 'checked' : ''}> منتج مميز</label></div>
+    <div class="err" id="perr"></div>
+    <div class="acts"><button class="btn" type="submit">حفظ</button>${p ? '<button class="btn r" type="button" id="pdel" style="flex:0 0 auto">حذف</button>' : ''}</div>
+  </form>`;
+  $('#ov').hidden = false;
+  $('#pfile').onchange = e => {
+    const f = e.target.files[0]; if (!f) return; newImg = f;
+    $('#pimg').innerHTML = `<img src="${URL.createObjectURL(f)}" alt="">`;
+  };
+  if (p) $('#pdel').onclick = () => ask('حذف «' + p.name + '» نهائياً؟', 'حذف', async () => { await DB.deleteProduct(p.id); toast('تم الحذف'); await loadAll(); });
+}
+
+async function saveProduct(e) {
+  e.preventDefault();
+  const v = id => $('#' + id).value.trim(), btn = e.target.querySelector('[type=submit]'), err = $('#perr');
+  if (!v('f_name') || v('f_price') === '') return err.textContent = 'اكتب الاسم والسعر';
+  btn.disabled = true; btn.textContent = newImg ? 'جارٍ رفع الصورة...' : 'جارٍ الحفظ...';
+  try {
+    const p = {name: v('f_name'), price: Number(v('f_price')), old_price: v('f_old') ? Number(v('f_old')) : null, category_id: v('f_cat') || null,
+      stock: v('f_stock') === '' ? null : Number(v('f_stock')), description: v('f_desc'), active: $('#f_act').checked, featured: $('#f_feat').checked,
+      image_url: editing?.image_url || ''};
+    if (newImg) p.image_url = await DB.uploadImage(newImg);
+    if (editing) p.id = editing.id;
+    await DB.saveProduct(p);
+    $('#ov').hidden = true; toast('تم الحفظ'); await loadAll();
+  } catch (x) { err.textContent = 'تعذر الحفظ: ' + x.message; btn.disabled = false; btn.textContent = 'حفظ'; }
+}
+
+/* قراءة CSV مع دعم علامات التنصيص */
+function parseCSV(t) {
+  t = t.replace(/^﻿/, '');
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',' || ch === ';' || ch === '\t') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+const numOf = s => { const c = String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[^\d.]/g, ''); if (!c) return null; const n = Number(c); return isNaN(n) ? null : n; };
+
+async function readCSV(f) {
+  const rows = parseCSV(await f.text());
+  if (rows[0] && (/الاسم|name/i.test(rows[0][0]) || numOf(rows[0][1]) === null)) rows.shift();
+  parsed = rows.map(r => ({name: (r[0] || '').trim(), price: numOf(r[1]), cat: (r[2] || '').trim(), stock: r[3] && r[3].trim() !== '' ? numOf(r[3]) : null, description: (r[4] || '').trim(), old_price: r[5] && r[5].trim() ? numOf(r[5]) : null}))
+    .filter(r => r.name && r.price !== null);
+  $('#prev').innerHTML = parsed.length ? `سيتم استيراد <b>${parsed.length}</b> منتج. أول المنتجات: ` + parsed.slice(0, 5).map(r => esc(r.name) + ' (' + money(r.price) + ')').join('، ') : 'لم أجد منتجات صالحة في الملف. تأكد أن العمود الأول الاسم والثاني السعر.';
+  $('#doImp').hidden = !parsed.length;
+}
+
+async function doImport() {
+  const btn = $('#doImp'); btn.disabled = true; btn.textContent = 'جارٍ الاستيراد...';
+  try {
+    for (const n of [...new Set(parsed.map(r => r.cat).filter(Boolean))]) {
+      if (!cats.some(c => c.name === n)) await DB.saveCategory({name: n, sort: cats.length + 1});
+      cats = await DB.categories();
+    }
+    await DB.insertProducts(parsed.map(r => ({name: r.name, price: r.price, old_price: r.old_price, stock: r.stock, description: r.description,
+      category_id: (cats.find(c => c.name === r.cat) || {}).id || null, active: true, featured: false, image_url: ''})));
+    toast('تم استيراد ' + parsed.length + ' منتج'); parsed = []; $('#prev').textContent = ''; $('#csv').value = ''; btn.hidden = true;
+    await loadAll();
+  } catch (x) { toast('خطأ: ' + x.message); }
+  btn.disabled = false; btn.textContent = 'استيراد';
+}
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button,.ov'); if (!t) return;
+  const d = t.dataset;
+  if (t.id === 'ov' && e.target === t || 'close' in d) { $('#ov').hidden = true; return; }
+  if (d.tab) {
+    document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b === t));
+    document.querySelectorAll('.pane').forEach(p => p.hidden = p.id !== 'p-' + d.tab); return;
+  }
+  try {
+    if (d.edit) return productForm(prods.find(p => p.id === d.edit));
+    if (t.id === 'newP') return productForm(null);
+    if (t.id === 'reload') { await loadAll(); return toast('تم التحديث'); }
+    if (d.odel) return ask('حذف هذا الطلب؟', 'حذف', async () => { await DB.deleteOrder(d.odel); await loadAll(); });
+    if (d.cdel) return ask('حذف القسم؟ المنتجات تبقى بدون قسم.', 'حذف', async () => { await DB.deleteCategory(d.cdel); await loadAll(); });
+    if (d.up) { const i = +d.up, a = cats[i - 1], b = cats[i]; await DB.saveCategory({id: a.id, name: a.name, sort: i}); await DB.saveCategory({id: b.id, name: b.name, sort: i - 1}); return loadAll(); }
+    if (d.ren) {
+      const c = cats.find(x => x.id === d.ren);
+      $('#sheet').innerHTML = `<form id="renF"><label for="rn">اسم القسم</label><input class="f" id="rn" value="${esc(c.name)}" required><div class="acts"><button class="btn">حفظ</button><button type="button" class="btn g" data-close>إلغاء</button></div></form>`;
+      $('#ov').hidden = false;
+      $('#renF').onsubmit = async ev => { ev.preventDefault(); await DB.saveCategory({id: c.id, name: $('#rn').value.trim(), sort: c.sort}); $('#ov').hidden = true; await loadAll(); };
+      return;
+    }
+    if (t.id === 'copyTpl') return navigator.clipboard.writeText($('#tpl').textContent).then(() => toast('تم النسخ'), () => toast('انسخ النص يدوياً'));
+    if (t.id === 'doImp') return doImport();
+    if (t.id === 'resetDemo') return ask('إرجاع البيانات التجريبية؟ سيُحذف ما أضفته على هذا الجهاز.', 'إرجاع', async () => { DB.resetDemo(); await loadAll(); });
+    if (t.id === 'out') { await DB.signOut(); location.reload(); }
+  } catch (x) { toast('خطأ: ' + x.message); }
+});
+document.addEventListener('change', async e => {
+  if (e.target.dataset.ost) { try { await DB.setOrderStatus(e.target.dataset.ost, e.target.value); await loadAll(); toast('تم تحديث الحالة'); } catch (x) { toast('خطأ: ' + x.message); } }
+  if (e.target.id === 'ofil') renderOrders();
+  if (e.target.id === 'pcat') renderProducts();
+  if (e.target.id === 'csv' && e.target.files[0]) readCSV(e.target.files[0]);
+});
+$('#pq').addEventListener('input', renderProducts);
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'pf') return saveProduct(e);
+  if (e.target.id === 'catForm') {
+    e.preventDefault();
+    try { await DB.saveCategory({name: $('#catName').value.trim(), sort: cats.length}); $('#catName').value = ''; await loadAll(); toast('أضيف القسم'); } catch (x) { toast('خطأ: ' + x.message); }
+  }
+  if (e.target.id === 'setForm') {
+    e.preventDefault();
+    const st = {store_name: $('#s_name').value.trim(), whatsapp: $('#s_wa').value.replace(/\D/g, ''), phone: $('#s_ph').value.trim(), address: $('#s_ad').value.trim(),
+      delivery_fee: Number($('#s_fee').value || 0), currency: $('#s_cur').value.trim() || 'ر.ي', announcement: $('#s_ann').value.trim()};
+    try { await DB.saveSettings(st); S = {...S, ...st}; toast('تم حفظ الإعدادات'); $('#serr').textContent = ''; } catch (x) { $('#serr').textContent = 'تعذر الحفظ: ' + x.message; }
+  }
+  if (e.target.id === 'loginForm') {
+    e.preventDefault();
+    try { await DB.signIn($('#em').value.trim(), $('#pw').value); start(); } catch (x) { $('#lerr').textContent = x.message; }
+  }
+});
+
+async function start() {
+  $('#demo').hidden = DB.online; $('#resetDemo').hidden = DB.online;
+  let u = null;
+  try { u = await DB.user(); } catch (x) { $('#loginBox').hidden = false; $('#lerr').textContent = x.message; return; }
+  if (!u) { $('#loginBox').hidden = false; return; }
+  $('#loginBox').hidden = true; $('#app').hidden = false; $('#out').hidden = !DB.online;
+  try { await loadAll(); } catch (x) { toast('تعذر التحميل: ' + x.message); }
+}
+start();
+setInterval(() => { if (!$('#app').hidden && $('#ov').hidden && document.visibilityState === 'visible') DB.orders().then(o => { if (o.filter(x => x.status === 'new').length > orders.filter(x => x.status === 'new').length) toast('وصل طلب جديد'); orders = o; renderStats(); renderOrders(); }).catch(() => {}); }, 30000);
+}
+</script>
+</body>
+</html>
