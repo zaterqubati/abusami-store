@@ -43,14 +43,14 @@ create table if not exists settings (
   id int primary key default 1 check (id = 1),
   store_name text default 'زاد ZAAD',
   whatsapp text default '967775290084',
-  phone text default '771766147',
+  phone text default '',
   address text default 'المنصورة - كابوتا - شارع التسعين',
   delivery_fee numeric default 0,
   currency text default 'ر.ي',
   announcement text default 'توصيل لجميع أحياء المدينة — اطلب الآن وادفع عند الاستلام'
 );
 insert into settings (id) values (1) on conflict do nothing;
-update settings set whatsapp = '967775290084', phone = '771766147', address = 'المنصورة - كابوتا - شارع التسعين' where id = 1 and coalesce(whatsapp,'') = '';
+update settings set whatsapp = '967775290084', address = 'المنصورة - كابوتا - شارع التسعين' where id = 1 and coalesce(whatsapp,'') = '';
 
 -- أقسام مبدئية (تقدر تعدلها من لوحة التحكم)
 insert into categories (name, sort)
