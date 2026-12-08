@@ -23,7 +23,7 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
   /* ---------- الوضع التجريبي ---------- */
-  const KEY = 'zaad_demo_v3';
+  const KEY = 'zaad_demo_v4';
   let mem = null;
   function seed() {
     const cats = ['أدوات كتابية', 'دفاتر وكراسات', 'كتب وقصص', 'حقائب مدرسية', 'رسم وفنون', 'مستلزمات المكاتب', 'آلات حاسبة']
@@ -138,7 +138,7 @@
     },
     async saveSettings(st) {
       if (!ONLINE) { Object.assign(L().settings, st); return save(); }
-      chk(await (await client()).from('settings').upsert({ ...pick(st, ['store_name', 'whatsapp', 'phone', 'address', 'delivery_fee', 'currency', 'announcement']), id: 1 }));
+      chk(await (await client()).from('settings').upsert({ ...pick(st, ['store_name', 'whatsapp', 'phone', 'address', 'delivery_fee', 'currency', 'announcement', 'extra']), id: 1 }));
     },
 
     async createOrder(o) {
@@ -160,9 +160,9 @@
       chk(await (await client()).from('orders').delete().eq('id', id));
     },
 
-    async uploadImage(file) {
-      if (!ONLINE) return toDataURL(await resize(file, 500, 0.7));
-      const blob = await resize(file, 900, 0.82);
+    async uploadImage(file, max) {
+      if (!ONLINE) return toDataURL(await resize(file, Math.min(max || 500, 700), 0.7));
+      const blob = await resize(file, max || 900, 0.82);
       const s = await client(), path = 'p/' + uid() + '.jpg';
       chk(await s.storage.from('products').upload(path, blob, { contentType: 'image/jpeg', upsert: false }));
       return s.storage.from('products').getPublicUrl(path).data.publicUrl;

@@ -89,6 +89,7 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
     <button role="tab" data-tab="products" aria-selected="false">المنتجات</button>
     <button role="tab" data-tab="cats" aria-selected="false">الأقسام</button>
     <button role="tab" data-tab="import" aria-selected="false">رفع جماعي</button>
+    <button role="tab" data-tab="look" aria-selected="false">الواجهة والبانرات</button>
     <button role="tab" data-tab="settings" aria-selected="false">الإعدادات</button>
   </div>
 
@@ -152,12 +153,41 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
     </div>
   </section>
 
+<style>
+.bn{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;background:var(--bg)}
+.bn .top2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bn .pv2{margin-top:8px;border-radius:12px;overflow:hidden;aspect-ratio:2.15;background:var(--line);display:grid;place-items:center;color:var(--mute);font-size:13px;position:relative}
+.bn .pv2 img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.colrow{display:flex;gap:10px;align-items:center}
+.colrow input[type=color]{width:56px;height:48px;border:2px solid var(--line);border-radius:12px;padding:2px;background:var(--bg)}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sw button{width:36px;height:36px;border-radius:10px;border:2px solid var(--line)}
+</style>
+  <section class="pane" id="p-look" hidden>
+    <div class="card">
+      <h3>ألوان وشكل المتجر</h3>
+      <label for="l_color">اللون الأساسي للتطبيق</label>
+      <div class="colrow"><input type="color" id="l_color" value="#1c3f94"><input class="f" id="l_colorTxt" dir="ltr" maxlength="7" style="max-width:140px"></div>
+      <div class="sw" id="sw"></div>
+      <label for="l_tag">السطر تحت اسم المتجر (اتركه فارغاً لعرض العنوان)</label><input class="f" id="l_tag" placeholder="مثال: تسوق ذكي">
+      <label>المزايا في صفحة كل منتج (اترك الخانة فارغة لإخفائها)</label>
+      <input class="f" id="l_p0" style="margin-bottom:6px"><input class="f" id="l_p1" style="margin-bottom:6px"><input class="f" id="l_p2">
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="top2" style="display:flex;justify-content:space-between;align-items:center"><h3>البانرات المتحركة</h3><button class="btn y sm" id="addBn" type="button">+ بانر</button></div>
+      <p class="mute" style="margin:6px 0 0">ارفع صورة عرض (يفضل عرضية) أو اكتب نصاً فقط ويُرسم البانر بلونك. إذا حذفت كل البانرات تظهر البانرات الافتراضية.</p>
+      <div id="bnList"></div>
+    </div>
+    <div class="err" id="lerr2"></div>
+    <button class="btn" id="saveLook" type="button" style="width:100%;margin-top:12px">حفظ الواجهة</button>
+  </section>
+
   <section class="pane" id="p-settings" hidden>
     <form class="card" id="setForm">
       <label for="s_name">اسم المتجر</label><input class="f" id="s_name">
       <label for="s_wa">رقم واتساب لاستقبال الطلبات (مع مفتاح الدولة)</label><input class="f" id="s_wa" dir="ltr" placeholder="9677xxxxxxxx" inputmode="tel">
       <label for="s_ph">رقم التواصل الظاهر للزبائن</label><input class="f" id="s_ph" dir="ltr" inputmode="tel">
-      <label for="s_ad">عنوان المكتبة</label><input class="f" id="s_ad">
+      <label for="s_ad">عنوان المتجر</label><input class="f" id="s_ad">
       <label for="s_fee">رسوم التوصيل</label><input class="f" id="s_fee" type="number" min="0" inputmode="numeric">
       <label for="s_cur">العملة</label><input class="f" id="s_cur">
       <label for="s_ann">شريط الإعلان أعلى المتجر</label><input class="f" id="s_ann">
@@ -216,7 +246,71 @@ async function loadAll() {
   [S, cats, prods, orders] = await Promise.all([DB.settings(), DB.categories(), DB.products(true), DB.orders()]);
   renderAll();
 }
-function renderAll() { renderStats(); renderOrders(); renderCatSel(); renderProducts(); renderCats(); fillSettings(); }
+function renderAll() { renderStats(); renderOrders(); renderCatSel(); renderProducts(); renderCats(); fillSettings(); fillLook(); }
+
+/* ===== الواجهة والبانرات ===== */
+let look = null;
+const SW = ['#1c3f94', '#0d5c8c', '#0f766e', '#15803d', '#b45309', '#c2410c', '#be123c', '#7c3aed', '#111827'];
+function fillLook() {
+  const x = S.extra || {};
+  look = {color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '#1c3f94', tagline: x.tagline || '',
+    perks: Array.isArray(x.perks) ? [...x.perks, '', '', ''].slice(0, 3) : ['توصيل للبيت', 'الدفع عند الاستلام', 'منتج أصلي'],
+    banners: (x.banners || []).map(b => ({...b}))};
+  $('#l_color').value = look.color; $('#l_colorTxt').value = look.color; $('#l_tag').value = look.tagline;
+  look.perks.forEach((p, i) => $('#l_p' + i).value = p);
+  $('#sw').innerHTML = SW.map(c => `<button type="button" data-sw="${c}" style="background:${c}" aria-label="${c}"></button>`).join('');
+  renderBanners();
+}
+function targetOpts(v) {
+  const o = [['all', 'كل المنتجات'], ['deals', 'العروض والخصومات'], ['feat', 'الأكثر طلباً'], ...cats.map(c => ['cat:' + c.id, 'قسم: ' + c.name])];
+  return o.map(([k, n]) => `<option value="${esc(k)}" ${k === (v || 'all') ? 'selected' : ''}>${esc(n)}</option>`).join('');
+}
+function renderBanners() {
+  $('#bnList').innerHTML = look.banners.map((b, i) => `<div class="bn" data-bi="${i}">
+    <div class="top2"><b>بانر ${i + 1}</b><span style="display:flex;gap:6px"><button type="button" class="btn g sm" data-bup="${i}" ${i ? '' : 'disabled'} aria-label="لأعلى">▲</button><button type="button" class="btn g sm" data-bdel="${i}">حذف</button></span></div>
+    <div class="pv2">${b.image ? `<img src="${esc(safeUrl(b.image))}" alt="">` : 'بدون صورة — سيُرسم بلون البانر'}</div>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><label class="pick" style="margin:0">${b.image ? 'تغيير الصورة' : 'رفع صورة'}<input type="file" accept="image/*" data-bimg="${i}"></label>${b.image ? `<button type="button" class="btn g sm" data-bnoimg="${i}" style="height:46px">إزالة الصورة</button>` : ''}</div>
+    <label>نص صغير (مثل: خصم 20%)</label><input class="f" data-bf="tag" data-i="${i}" value="${esc(b.tag)}">
+    <label>العنوان الكبير</label><input class="f" data-bf="title" data-i="${i}" value="${esc(b.title)}">
+    <div class="two"><div><label>نص الزر</label><input class="f" data-bf="button" data-i="${i}" value="${esc(b.button || 'تسوق الآن')}"></div>
+    <div><label>لون البانر</label><input type="color" class="f" data-bf="color" data-i="${i}" value="${esc(b.color || '#1c3f94')}" style="padding:2px"></div></div>
+    <label>عند الضغط يفتح</label><select class="f" data-bf="target" data-i="${i}">${targetOpts(b.target)}</select>
+  </div>`).join('') || '<p class="none" style="padding:20px">لا توجد بانرات خاصة — تظهر البانرات الافتراضية.</p>';
+}
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.bf && look) look.banners[+t.dataset.i][t.dataset.bf] = t.value;
+  if (t.id === 'l_color') { look.color = t.value; $('#l_colorTxt').value = t.value; }
+  if (t.id === 'l_colorTxt' && /^#[0-9a-f]{6}$/i.test(t.value)) { look.color = t.value; $('#l_color').value = t.value; }
+});
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.bf && look) look.banners[+t.dataset.i][t.dataset.bf] = t.value;
+  if (t.dataset.bimg && t.files[0]) {
+    const i = +t.dataset.bimg; toast('جارٍ رفع الصورة...');
+    try { look.banners[i].image = await DB.uploadImage(t.files[0], 1400); renderBanners(); toast('تم رفع الصورة — اضغط حفظ الواجهة'); } catch (x) { toast('خطأ: ' + x.message); }
+  }
+});
+document.addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t || !look) return;
+  const d = t.dataset;
+  if (t.id === 'addBn') { if (look.banners.length >= 8) return toast('الحد 8 بانرات'); look.banners.push({tag: '', title: '', button: 'تسوق الآن', color: look.color, target: 'all', image: ''}); renderBanners(); }
+  if (d.bdel) { look.banners.splice(+d.bdel, 1); renderBanners(); }
+  if (d.bup) { const i = +d.bup; [look.banners[i - 1], look.banners[i]] = [look.banners[i], look.banners[i - 1]]; renderBanners(); }
+  if (d.bnoimg) { look.banners[+d.bnoimg].image = ''; renderBanners(); }
+  if (d.sw) { look.color = d.sw; $('#l_color').value = d.sw; $('#l_colorTxt').value = d.sw; }
+  if (t.id === 'saveLook') saveLook(t);
+});
+async function saveLook(btn) {
+  look.tagline = $('#l_tag').value.trim();
+  look.perks = [0, 1, 2].map(i => $('#l_p' + i).value.trim());
+  const extra = {...(S.extra || {}), color: look.color, tagline: look.tagline, perks: look.perks,
+    banners: look.banners.map(b => ({tag: (b.tag || '').trim(), title: (b.title || '').trim(), button: (b.button || '').trim() || 'تسوق الآن', color: b.color || look.color, target: b.target || 'all', image: b.image || ''}))};
+  btn.disabled = true; btn.textContent = 'جارٍ الحفظ...';
+  try { await DB.saveSettings({...S, extra}); S.extra = extra; toast('تم حفظ الواجهة — تظهر للزبائن فوراً'); $('#lerr2').textContent = ''; }
+  catch (x) { $('#lerr2').textContent = 'تعذر الحفظ: ' + x.message + (/extra/.test(x.message) ? ' — شغّل سطر تحديث قاعدة البيانات أولاً' : ''); }
+  btn.disabled = false; btn.textContent = 'حفظ الواجهة';
+}
 
 function renderStats() {
   const today = ymd(new Date());

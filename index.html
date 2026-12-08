@@ -35,7 +35,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 <div class="app">
 
 <style>
-.hdr{background:linear-gradient(160deg,#2450c2,#1c3f94 60%);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 18px;border-radius:0 0 26px 26px;position:sticky;top:0;z-index:20;transition:padding .2s}
+.hdr{background:var(--pri);background:linear-gradient(160deg,color-mix(in srgb,var(--pri) 78%,#fff),var(--pri) 60%);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 18px;border-radius:0 0 26px 26px;position:sticky;top:0;z-index:20;transition:padding .2s}
 .hrow{display:flex;align-items:center;gap:10px}
 .brand{display:flex;align-items:center;gap:10px;flex:1}
 .brand>svg{width:42px;height:42px;flex:none;border-radius:12px}
@@ -79,7 +79,8 @@ button{cursor:pointer;border:0;background:none;padding:0}
 .slider::-webkit-scrollbar,.rail::-webkit-scrollbar,.ccirc::-webkit-scrollbar{display:none}
 .slide{flex:0 0 100%;scroll-snap-align:center;border-radius:22px;overflow:hidden;position:relative;aspect-ratio:2.15;color:#fff;display:flex;align-items:center;padding:18px 20px;max-height:240px}
 @media(min-width:760px){.slide{flex-basis:calc(50% - 6px)}}
-.slide svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.slide svg.bg,.slide img.bgi{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.slide .shade{position:absolute;inset:0;background:linear-gradient(270deg,rgba(0,0,0,.55),rgba(0,0,0,0) 75%)}
 .slide .tx{position:relative;max-width:58%}
 .slide small{display:inline-block;background:rgba(255,255,255,.2);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
 .slide h2{font-size:clamp(19px,5.4vw,26px);margin:8px 0 10px;text-wrap:balance}
@@ -200,7 +201,7 @@ textarea.f{height:76px;padding:10px 14px;resize:vertical}
 </section>
 
 <style>
-.acc{display:flex;gap:12px;align-items:center;background:linear-gradient(140deg,#2450c2,#1c3f94);color:#fff;border-radius:22px;padding:18px;margin-bottom:14px}
+.acc{display:flex;gap:12px;align-items:center;background:var(--pri);background:linear-gradient(140deg,color-mix(in srgb,var(--pri) 78%,#fff),var(--pri));color:#fff;border-radius:22px;padding:18px;margin-bottom:14px}
 .acc .av{width:56px;height:56px;border-radius:18px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px;font-weight:800;flex:none}
 .acc b{font-size:18px;display:block}
 .acc span{opacity:.85;font-size:13px}
@@ -324,19 +325,35 @@ const IC_HEART = '<path d="M50 74s-20-12-20-28a11 11 0 0 1 20-6 11 11 0 0 1 20 6
 const IC_SEARCH = '<circle cx="46" cy="46" r="16" fill="none" stroke="var(--pri2)" stroke-width="5"/><path d="M58 58l12 12" stroke="var(--pri2)" stroke-width="5" stroke-linecap="round"/>';
 
 /* البانرات */
-const SLIDES = () => [
-  {tag: 'العودة للمدارس', t: 'كل مستلزمات الطالب في سلة واحدة', bg: ['#2450c2', '#1c3f94'], k: 3, go: {cat: (cats[3] || cats[0] || {}).id}},
-  {tag: 'خصومات', t: 'عروض على الدفاتر والأقلام', bg: ['#ff5a4a', '#d42c22'], k: 1, go: {kind: 'deals'}},
-  {tag: S.delivery_fee > 0 ? 'توصيل سريع' : 'توصيل مجاني', t: 'نوصل طلبك لباب البيت والدفع عند الاستلام', bg: ['#ffb300', '#f08c00'], k: 0, go: {kind: 'all'}}
-];
+const X = () => S.extra || {};
+const hexOk = c => /^#[0-9a-f]{6}$/i.test(c || '');
+const shadeHex = (c, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(c.substr(i, 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+function target(t) {
+  t = t || 'all';
+  if (t.startsWith('cat:')) return {cat: t.slice(4)};
+  return {kind: t};
+}
+const SLIDES = () => {
+  const b = (X().banners || []).filter(x => x && (x.title || x.tag || x.image));
+  if (b.length) return b.map((x, i) => {
+    const c = hexOk(x.color) ? x.color : ['#1c3f94', '#d42c22', '#f08c00'][i % 3];
+    return {tag: x.tag || '', t: x.title || '', bg: [shadeHex(c, 1.2), c], k: i % 7, img: safeUrl(x.image), go: target(x.target), btn: x.button || 'تسوق الآن'};
+  });
+  return [
+    {tag: 'العودة للمدارس', t: 'كل مستلزمات الطالب في سلة واحدة', bg: ['#2450c2', '#1c3f94'], k: 3, go: {cat: (cats[3] || cats[0] || {}).id}},
+    {tag: 'خصومات', t: 'عروض على الدفاتر والأقلام', bg: ['#ff5a4a', '#d42c22'], k: 1, go: {kind: 'deals'}},
+    {tag: S.delivery_fee > 0 ? 'توصيل سريع' : 'توصيل مجاني', t: 'نوصل طلبك لباب البيت والدفع عند الاستلام', bg: ['#ffb300', '#f08c00'], k: 0, go: {kind: 'all'}}
+  ];
+};
 let slideI = 0, slideT = null;
 function renderSlides() {
   const sl = SLIDES();
-  $('#slider').innerHTML = sl.map((s, i) => `<div class="slide" data-i="${i}">
+  $('#slider').innerHTML = sl.map((s, i) => s.img ? `<div class="slide" data-i="${i}"><img class="bgi" src="${esc(s.img)}" alt="">${s.t || s.tag ? '<div class="shade"></div>' : ''}
+    <div class="tx">${s.tag ? `<small>${esc(s.tag)}</small>` : ''}${s.t ? `<h2>${esc(s.t)}</h2>` : ''}<button class="go" data-slide="${i}">${esc(s.btn || 'تسوق الآن')}</button></div></div>` : `<div class="slide" data-i="${i}">
     <svg class="bg" viewBox="0 0 400 186" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${s.bg[0]}"/><stop offset="1" stop-color="${s.bg[1]}"/></linearGradient></defs>
     <rect width="400" height="186" fill="url(#g${i})"/><circle cx="60" cy="150" r="110" fill="#fff" opacity=".08"/><circle cx="30" cy="20" r="50" fill="#fff" opacity=".07"/>
     <g transform="translate(0 6) scale(.86)">${shape(s.k, i === 2 ? '#1c3f94' : '#ffc629')}</g><g transform="translate(80 40) scale(.6)" opacity=".9">${shape((s.k + 2) % 7, '#fff')}</g></svg>
-    <div class="tx"><small>${esc(s.tag)}</small><h2>${esc(s.t)}</h2><button class="go" data-slide="${i}">تسوق الآن</button></div></div>`).join('');
+    <div class="tx">${s.tag ? `<small>${esc(s.tag)}</small>` : ''}<h2>${esc(s.t)}</h2><button class="go" data-slide="${i}">${esc(s.btn || 'تسوق الآن')}</button></div></div>`).join('');
   $('#dots').innerHTML = sl.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('');
 }
 function goSlide(i) {
@@ -437,13 +454,19 @@ function openProduct(id, keepHash) {
     <div class="pp"><span class="price">${money(p.price)}</span>${d ? `<span class="old" style="text-decoration:line-through;color:var(--mute)">${money(p.old_price)}</span><span class="off" style="position:static">-${d}%</span>` : ''}</div>
     <span class="stk ${out ? 'no' : ''}">${out ? 'نفدت الكمية' : p.stock !== null && p.stock !== '' && p.stock !== undefined && Number(p.stock) <= 10 ? 'متبقي ' + esc(p.stock) + ' فقط' : 'متوفر'}</span>
     ${p.description ? `<p class="ds">${esc(p.description)}</p>` : ''}
-    <div class="perks"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="7" width="13" height="10" rx="1"/><path d="M14 10h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>توصيل للبيت</div>
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg>الدفع عند الاستلام</div>
-    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>منتج أصلي</div></div>
+    ${perksHtml()}
     ${related(p)}</div>`;
   $('#pv').hidden = false; document.body.style.overflow = 'hidden';
   renderPbar();
   if (!keepHash) try { history.pushState({p: id}, '', '#p-' + id); } catch (e) {}
+}
+const PERK_IC = ['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="7" width="13" height="10" rx="1"/><path d="M14 10h4l3 3v4h-7"/><circle cx="6" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg>',
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>'];
+function perksHtml() {
+  const t = Array.isArray(X().perks) ? X().perks : ['توصيل للبيت', 'الدفع عند الاستلام', 'منتج أصلي'];
+  const items = t.map((x, i) => x ? `<div>${PERK_IC[i % 3]}${esc(x)}</div>` : '').filter(Boolean);
+  return items.length ? `<div class="perks" style="grid-template-columns:repeat(${items.length},minmax(0,1fr))">${items.join('')}</div>` : '';
 }
 function related(p) {
   const r = prods.filter(x => x.category_id === p.category_id && x.id !== p.id).slice(0, 10);
@@ -528,7 +551,7 @@ document.addEventListener('click', e => {
   if (d.lcat) { list = {kind: 'all', cat: d.lcat}; $('#q').value = ''; return go('list'); }
   if (d.list) { list = {kind: d.list, cat: 'all'}; $('#q').value = ''; return go('list'); }
   if (d.chip) { list.cat = d.chip; return renderList(); }
-  if (d.slide) { const s = SLIDES()[+d.slide].go; list = {kind: s.kind || 'all', cat: s.cat || 'all'}; return go('list'); }
+  if (d.slide) { const s = SLIDES()[+d.slide].go; list = {kind: s.kind || 'all', cat: s.cat || 'all'}; $('#q').value = ''; return go('list'); }
   if (t.id === 'qclr') { $('#q').value = ''; $('#qclr').hidden = true; return go('home'); }
   if (d.share) {
     const p = prods.find(x => x.id === d.share), url = location.href.split('#')[0] + '#p-' + p.id, txt = `${p.name} — ${money(p.price)}\n${url}`;
@@ -552,6 +575,8 @@ function fromHash() { const m = location.hash.match(/^#p-(.+)$/); if (m && prods
     S = Object.assign({currency: 'ر.ي', delivery_fee: 0}, S);
     if (S.store_name) { $('#sname').textContent = S.store_name; document.title = S.store_name; }
     if (S.address) $('#saddr').textContent = S.address;
+    if (hexOk(X().color)) { const r = document.documentElement.style, c = X().color; r.setProperty('--pri', c); r.setProperty('--pri2', `light-dark(${c}, color-mix(in srgb, ${c} 45%, #fff))`); document.querySelector('meta[name=theme-color]').content = c; }
+    if (X().tagline) { $('#saddr').textContent = X().tagline; const pin = $('.brand small svg'); if (pin) pin.style.display = 'none'; }
     $('#ann').textContent = S.announcement || '';
     const wa = (S.whatsapp || '').replace(/\D/g, '');
     if (wa) { $('#waTop').href = 'https://wa.me/' + wa; $('#waTop').hidden = false; }

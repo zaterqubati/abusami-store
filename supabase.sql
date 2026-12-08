@@ -49,6 +49,7 @@ create table if not exists settings (
   currency text default 'ر.ي',
   announcement text default 'توصيل لجميع أحياء المدينة — اطلب الآن وادفع عند الاستلام'
 );
+alter table settings add column if not exists extra jsonb default '{}'::jsonb;
 insert into settings (id) values (1) on conflict do nothing;
 update settings set whatsapp = '967775290084', address = 'المنصورة - كابوتا - شارع التسعين' where id = 1 and coalesce(whatsapp,'') = '';
 
