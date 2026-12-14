@@ -47,7 +47,7 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
 .demo{background:var(--yel);color:#2a2200;font-weight:700;font-size:14px;padding:8px 14px;text-align:center}
 .demo[hidden]{display:none}
 </style>
-<header class="top"><div class="wrap"><h1>لوحة تحكم المكتبة</h1><a href="index.html" target="_blank">عرض المتجر</a><button id="out" hidden>خروج</button></div></header>
+<header class="top"><div class="wrap"><h1>لوحة تحكم زاد</h1><a href="index.html" target="_blank">عرض المتجر</a><button id="out" hidden>خروج</button></div></header>
 <div class="demo" id="demo" hidden>وضع تجريبي: البيانات محفوظة في هذا الجهاز فقط. اربط Supabase في ملف config.js ليظهر كل شيء للزبائن.</div>
 
 <style>
@@ -257,8 +257,9 @@ function renderCusts() {
   const l = custs.filter(c => !q || (c.name + ' ' + c.phone).toLowerCase().includes(q));
   $('#custList').innerHTML = l.length ? l.map(c => {
     const n = orders.filter(o => o.customer_id === c.id), tot = n.filter(o => o.status !== 'cancel').reduce((s, o) => s + Number(o.total || 0), 0);
-    return `<div class="pr" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(c.name)}</b><div class="m"><span dir="ltr">${esc(c.phone)}</span>${c.address ? ' • ' + esc(c.address) : ''}</div>
+    return `<div class="pr" style="grid-template-columns:minmax(0,1fr) auto auto"><div><b>${esc(c.name)}</b><div class="m"><span dir="ltr">${esc(c.phone)}</span>${c.address ? ' • ' + esc(c.address) : ''}</div>
       <div class="m">${n.length} طلب • <span class="num">${money(tot)}</span> • منذ ${new Date(c.created_at || Date.now()).toLocaleDateString('ar-EG', {day: 'numeric', month: 'short'})}</div></div>
+      <button class="btn g sm" data-cpass="${esc(c.id)}">كلمة المرور</button>
       <a class="btn g sm" style="display:flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/967${esc(c.phone)}">واتساب</a></div>`;
   }).join('') : '<div class="none">لا يوجد زبائن مسجلون بعد.</div>';
 }
@@ -467,6 +468,26 @@ document.addEventListener('click', async e => {
   try {
     if (d.edit) return productForm(prods.find(p => p.id === d.edit));
     if (t.id === 'newP') return productForm(null);
+    if (d.cpass) {
+      const c = custs.find(x => x.id === d.cpass);
+      $('#sheet').innerHTML = `<div class="sh"><h3>كلمة مرور جديدة لـ ${esc(c.name)}</h3><button class="x" data-close aria-label="إغلاق">✕</button></div>
+        <p class="mute" dir="ltr" style="text-align:right">${esc(c.phone)}</p>
+        <form id="cpF"><label for="cpw">كلمة المرور الجديدة</label><input class="f" id="cpw" dir="ltr" autocomplete="off" required minlength="4" placeholder="4 أحرف أو أرقام على الأقل">
+        <p class="mute">سيُسجَّل خروج الزبون من كل أجهزته، ويدخل بالكلمة الجديدة. أرسلها له على واتساب.</p>
+        <div class="err" id="cperr"></div><div class="acts"><button class="btn">حفظ كلمة المرور</button></div></form>`;
+      $('#ov').hidden = false;
+      $('#cpF').onsubmit = async ev => {
+        ev.preventDefault(); const pw = $('#cpw').value.trim();
+        try {
+          await DB.resetCustomerPass(c.id, pw);
+          const msg = `مرحباً ${c.name}، تم تغيير كلمة مرور حسابك في ${S.store_name || 'زاد'}.\nرقم الجوال: ${c.phone}\nكلمة المرور الجديدة: ${pw}`;
+          $('#sheet').innerHTML = `<div class="sh"><h3>تم تغيير كلمة المرور</h3><button class="x" data-close aria-label="إغلاق">✕</button></div>
+            <p>كلمة المرور الجديدة لـ ${esc(c.name)}: <b dir="ltr">${esc(pw)}</b></p>
+            <div class="acts"><a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none;background:#25d366;color:#05301a" target="_blank" rel="noopener" href="https://wa.me/967${esc(c.phone)}?text=${encodeURIComponent(msg)}">إرسالها للزبون على واتساب</a></div>`;
+        } catch (x) { $('#cperr').textContent = x.message; }
+      };
+      return;
+    }
     if (t.id === 'reload') { await loadAll(); return toast('تم التحديث'); }
     if (d.odel) return ask('حذف هذا الطلب؟', 'حذف', async () => { await DB.deleteOrder(d.odel); await loadAll(); });
     if (d.cdel) return ask('حذف القسم؟ المنتجات تبقى بدون قسم.', 'حذف', async () => { await DB.deleteCategory(d.cdel); await loadAll(); });

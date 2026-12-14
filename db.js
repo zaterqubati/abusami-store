@@ -188,6 +188,11 @@
       if (!ONLINE) { const c = (L().customers || []).find(x => x.token === token); return c ? L().orders.filter(o => o.customer_id === c.id) : []; }
       return chk(await (await client()).rpc('customer_orders', { p_token: token })) || [];
     },
+    async resetCustomerPass(id, pass) {
+      if ((pass || '').length < 4) throw new Error('كلمة المرور 4 أحرف على الأقل');
+      if (!ONLINE) { const c = (L().customers || []).find(x => x.id === id); if (!c) throw new Error('الزبون غير موجود'); c.pass = pass; c.token = uid() + uid(); save(); return true; }
+      return chk(await (await client()).rpc('admin_reset_customer_password', { p_customer_id: id, p_pass: pass }));
+    },
     async customers() {
       if (!ONLINE) return (L().customers || []).map(({ pass, token, ...c }) => c);
       return chk(await (await client()).from('customers').select('id,phone,name,address,created_at').order('created_at', { ascending: false }));
