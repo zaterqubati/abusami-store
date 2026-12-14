@@ -42,7 +42,7 @@ create table if not exists orders (
 create table if not exists settings (
   id int primary key default 1 check (id = 1),
   store_name text default 'زاد ZAAD',
-  whatsapp text default '967775290084',
+  whatsapp text default '967776981131',
   phone text default '',
   address text default 'المنصورة - كابوتا - شارع التسعين',
   delivery_fee numeric default 0,
@@ -51,7 +51,7 @@ create table if not exists settings (
 );
 alter table settings add column if not exists extra jsonb default '{}'::jsonb;
 insert into settings (id) values (1) on conflict do nothing;
-update settings set whatsapp = '967775290084', address = 'المنصورة - كابوتا - شارع التسعين' where id = 1 and coalesce(whatsapp,'') = '';
+update settings set whatsapp = '967776981131', address = 'المنصورة - كابوتا - شارع التسعين' where id = 1 and coalesce(whatsapp,'') = '';
 
 -- أقسام مبدئية (تقدر تعدلها من لوحة التحكم)
 insert into categories (name, sort)

@@ -48,7 +48,7 @@
         P('آلة حاسبة علمية', 6, 6500, 7500, 10, 0, 'آلة حاسبة علمية 240 دالة لطلاب الثانوي والجامعة.')
       ],
       orders: [],
-      settings: { id: 1, store_name: 'زاد ZAAD', whatsapp: '967775290084', phone: '', address: 'المنصورة - كابوتا - شارع التسعين', delivery_fee: 500, currency: 'ر.ي', announcement: 'توصيل لجميع أحياء المدينة — اطلب الآن وادفع عند الاستلام' }
+      settings: { id: 1, store_name: 'زاد ZAAD', whatsapp: '967776981131', phone: '', address: 'المنصورة - كابوتا - شارع التسعين', delivery_fee: 500, currency: 'ر.ي', announcement: 'توصيل لجميع أحياء المدينة — اطلب الآن وادفع عند الاستلام' }
     };
   }
   function L() {
