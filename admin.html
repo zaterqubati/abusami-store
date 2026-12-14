@@ -87,6 +87,7 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
   <div class="tabs" role="tablist">
     <button role="tab" data-tab="orders" aria-selected="true">الطلبات</button>
     <button role="tab" data-tab="products" aria-selected="false">المنتجات</button>
+    <button role="tab" data-tab="custs" aria-selected="false">الزبائن</button>
     <button role="tab" data-tab="cats" aria-selected="false">الأقسام</button>
     <button role="tab" data-tab="import" aria-selected="false">رفع جماعي</button>
     <button role="tab" data-tab="look" aria-selected="false">الواجهة والبانرات</button>
@@ -123,6 +124,11 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
   <section class="pane" id="p-products" hidden>
     <div class="tools"><input class="f" id="pq" type="search" placeholder="بحث في المنتجات"><select class="f" id="pcat" aria-label="القسم"></select><button class="btn y" id="newP">+ منتج جديد</button></div>
     <div class="pl" id="plist"></div>
+  </section>
+
+  <section class="pane" id="p-custs" hidden>
+    <div class="tools"><input class="f" id="cq" type="search" placeholder="بحث بالاسم أو الرقم"></div>
+    <div class="pl" id="custList"></div>
   </section>
 
   <section class="pane" id="p-cats" hidden>
@@ -229,7 +235,7 @@ label{display:block;font-weight:700;font-size:14px;margin:12px 0 4px}
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const safeUrl = u => /^(https?:|data:image\/)/i.test(u || '') ? u : '';
-let S = {}, cats = [], prods = [], orders = [], editing = null, newImg = null, parsed = [];
+let S = {}, cats = [], prods = [], orders = [], custs = [], editing = null, newImg = null, parsed = [];
 const money = n => Number(n || 0).toLocaleString('en-US') + ' ' + (S.currency || 'ر.ي');
 const STAT = {new: 'جديد', prep: 'قيد التجهيز', done: 'تم التسليم', cancel: 'ملغي'};
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
@@ -243,10 +249,20 @@ function ask(text, okText, fn) {
 }
 
 async function loadAll() {
-  [S, cats, prods, orders] = await Promise.all([DB.settings(), DB.categories(), DB.products(true), DB.orders()]);
+  [S, cats, prods, orders, custs] = await Promise.all([DB.settings(), DB.categories(), DB.products(true), DB.orders(), DB.customers().catch(() => [])]);
   renderAll();
 }
-function renderAll() { renderStats(); renderOrders(); renderCatSel(); renderProducts(); renderCats(); fillSettings(); fillLook(); }
+function renderCusts() {
+  const q = ($('#cq').value || '').trim().toLowerCase();
+  const l = custs.filter(c => !q || (c.name + ' ' + c.phone).toLowerCase().includes(q));
+  $('#custList').innerHTML = l.length ? l.map(c => {
+    const n = orders.filter(o => o.customer_id === c.id), tot = n.filter(o => o.status !== 'cancel').reduce((s, o) => s + Number(o.total || 0), 0);
+    return `<div class="pr" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(c.name)}</b><div class="m"><span dir="ltr">${esc(c.phone)}</span>${c.address ? ' • ' + esc(c.address) : ''}</div>
+      <div class="m">${n.length} طلب • <span class="num">${money(tot)}</span> • منذ ${new Date(c.created_at || Date.now()).toLocaleDateString('ar-EG', {day: 'numeric', month: 'short'})}</div></div>
+      <a class="btn g sm" style="display:flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/967${esc(c.phone)}">واتساب</a></div>`;
+  }).join('') : '<div class="none">لا يوجد زبائن مسجلون بعد.</div>';
+}
+function renderAll() { renderCusts(); renderStats(); renderOrders(); renderCatSel(); renderProducts(); renderCats(); fillSettings(); fillLook(); }
 
 /* ===== الواجهة والبانرات ===== */
 let look = null;
@@ -475,6 +491,7 @@ document.addEventListener('change', async e => {
   if (e.target.id === 'csv' && e.target.files[0]) readCSV(e.target.files[0]);
 });
 $('#pq').addEventListener('input', renderProducts);
+$('#cq').addEventListener('input', renderCusts);
 document.addEventListener('submit', async e => {
   if (e.target.id === 'pf') return saveProduct(e);
   if (e.target.id === 'catForm') {

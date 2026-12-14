@@ -216,7 +216,7 @@ textarea.f{height:76px;padding:10px 14px;resize:vertical}
 </style>
 <section id="vAcc" class="view" hidden>
   <div class="acc"><div class="av" id="accAv">؟</div><div><b id="accName">مرحباً بك</b><span id="accPh">اطلب أول طلب وسيُحفظ اسمك هنا</span></div></div>
-  <div class="box"><h3 style="font-size:16px;margin-bottom:6px">طلباتي</h3><div id="myOrders"></div></div>
+  <div id="accBody"></div>
   <div class="box lst" id="contact"></div>
 </section>
 
@@ -279,7 +279,8 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const LSget = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
 const LSset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 let S = {currency: 'ر.ي', delivery_fee: 0}, cats = [], prods = [];
-let cart = LSget('abusami_cart', {}), favs = LSget('abusami_favs', []), myOrders = LSget('abusami_orders', []);
+let cart = LSget('abusami_cart', {}), favs = LSget('abusami_favs', []), me = LSget('zaad_me', null), authMode = 'login', afterLogin = null;
+const STAT = {new: ['جديد', '#b7791f'], prep: ['قيد التجهيز', '#2b6cb0'], done: ['تم التسليم', '#18a058'], cancel: ['ملغي', '#c53030']};
 let view = 'home', list = {kind: 'all', cat: 'all'}, openP = null;
 const money = n => Number(n || 0).toLocaleString('en-US') + ' ' + (S.currency || 'ر.ي');
 const safeUrl = u => /^(https?:|data:image\/)/i.test(u || '') ? u : '';
@@ -412,34 +413,69 @@ function renderFav() {
 function cartItems() { return Object.keys(cart).map(id => ({p: prods.find(x => x.id === id), n: cart[id]})).filter(x => x.p); }
 function renderCart() {
   const items = cartItems(), sub = items.reduce((a, x) => a + x.p.price * x.n, 0), del = items.length ? Number(S.delivery_fee || 0) : 0;
-  const cust = LSget('abusami_cust', {});
   $('#cartBody').innerHTML = items.length ? items.map(({p, n}) => `<div class="ci"><button class="t" data-open="${esc(p.id)}">${pic(p)}</button><div><div class="n">${esc(p.name)}</div>
       <div class="r"><span class="price">${money(p.price * n)}</span><div class="mini"><button data-inc="${esc(p.id)}" aria-label="زيادة">+</button><span>${n}</span><button data-dec="${esc(p.id)}" aria-label="إنقاص">−</button></div></div></div></div>`).join('') +
     `<div class="box tot"><div><span>المجموع (${count()} قطعة)</span><span class="price">${money(sub)}</span></div><div><span>التوصيل</span><span class="price">${del ? money(del) : 'مجاني'}</span></div><div class="big"><span>الإجمالي</span><span class="price">${money(sub + del)}</span></div></div>
-    <form class="box" id="co" novalidate><h3 style="font-size:16px">بيانات التوصيل</h3>
-      <label for="cn">الاسم</label><input class="f" id="cn" autocomplete="name" value="${esc(cust.cn)}">
-      <label for="cp">رقم الجوال</label><input class="f" id="cp" type="tel" inputmode="tel" autocomplete="tel" placeholder="7xxxxxxxx" dir="ltr" style="text-align:right" value="${esc(cust.cp)}">
-      <label for="ca">العنوان (الحي / أقرب معلم)</label><input class="f" id="ca" value="${esc(cust.ca)}">
+    ${me ? `<form class="box" id="co" novalidate><h3 style="font-size:16px">بيانات التوصيل</h3>
+      <div class="pay" style="background:var(--soft)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--pri2)"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>${esc(me.name)}<small style="display:block;color:var(--mute);font-weight:500" dir="ltr">${esc(me.phone)}</small></span></div>
+      <label for="ca">العنوان (الحي / أقرب معلم)</label><input class="f" id="ca" value="${esc(me.address)}">
       <label for="cx">ملاحظات (اختياري)</label><textarea class="f" id="cx"></textarea>
       <div class="pay" style="margin-top:12px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/></svg>الدفع نقداً عند الاستلام</div>
       <div class="err" id="cerr"></div>
       <button class="btn" type="submit" style="margin-top:8px">تأكيد الطلب • ${money(sub + del)}</button></form>`
+    : `<div class="box" style="text-align:center"><h3 style="font-size:16px">سجّل دخولك لإتمام الطلب</h3><p style="color:var(--mute);margin:6px 0 12px">إنشاء حساب يأخذ أقل من دقيقة برقم جوالك، وتتابع بعدها حالة طلباتك.</p>
+      <button class="btn" data-login="cart">تسجيل الدخول / إنشاء حساب</button></div>`}`
     : EMPTY('سلتك فارغة', IC_BAG) + '<button class="btn" data-go="home">ابدأ التسوق</button>';
 }
 
 function renderAcc() {
-  const c = LSget('abusami_cust', {});
-  $('#accAv').textContent = c.cn ? c.cn.trim()[0] : '؟';
-  $('#accName').textContent = c.cn ? 'أهلاً ' + c.cn : 'مرحباً بك';
-  $('#accPh').textContent = c.cp ? c.cp : 'اطلب أول طلب وسيُحفظ اسمك هنا';
-  $('#myOrders').innerHTML = myOrders.length ? myOrders.slice(0, 20).map(o => `<div class="oc"><div class="h"><code>${esc(o.order_no)}</code><span class="price" style="color:var(--pri2)">${money(o.total)}</span></div>
-    <div style="color:var(--mute);font-size:13px">${new Date(o.at).toLocaleDateString('ar-EG', {day: 'numeric', month: 'long'})} • ${o.items.map(i => esc(i.name) + ' ×' + esc(i.qty)).join('، ')}</div></div>`).join('') : '<p style="color:var(--mute);margin:4px 0">لا توجد طلبات بعد.</p>';
+  $('#accAv').textContent = me ? (me.name.trim()[0] || '؟') : '؟';
+  $('#accName').textContent = me ? 'أهلاً ' + me.name : 'مرحباً بك في ' + (S.store_name || 'زاد');
+  $('#accPh').textContent = me ? me.phone : 'سجّل دخولك لتتابع طلباتك';
+  if (!me) {
+    const reg = authMode === 'reg';
+    $('#accBody').innerHTML = `<form class="box" id="authF" novalidate>
+      <div class="chips" style="margin:0 0 6px;padding:0"><button type="button" class="chip" data-auth="login" aria-pressed="${!reg}">تسجيل الدخول</button><button type="button" class="chip" data-auth="reg" aria-pressed="${reg}">حساب جديد</button></div>
+      ${reg ? '<label for="an">الاسم</label><input class="f" id="an" autocomplete="name">' : ''}
+      <label for="ap">رقم الجوال</label><input class="f" id="ap" type="tel" inputmode="tel" autocomplete="tel" placeholder="7xxxxxxxx" dir="ltr" style="text-align:right">
+      <label for="aw">كلمة المرور</label><input class="f" id="aw" type="password" autocomplete="${reg ? 'new-password' : 'current-password'}" dir="ltr" style="text-align:right">
+      ${reg ? '<label for="aa">العنوان (اختياري)</label><input class="f" id="aa" placeholder="الحي / أقرب معلم">' : ''}
+      <div class="err" id="aerr"></div>
+      <button class="btn" type="submit" style="margin-top:6px">${reg ? 'إنشاء الحساب' : 'دخول'}</button>
+      <p style="color:var(--mute);font-size:13px;text-align:center;margin:10px 0 0">${reg ? 'عندك حساب؟' : 'أول مرة؟'} <button type="button" data-auth="${reg ? 'login' : 'reg'}" style="color:var(--pri2);font-weight:800;min-height:32px">${reg ? 'سجّل الدخول' : 'أنشئ حساباً'}</button></p>
+    </form>`;
+  } else {
+    $('#accBody').innerHTML = `<div class="box"><h3 style="font-size:16px;margin-bottom:6px">طلباتي</h3><div id="myOrders"><p style="color:var(--mute);margin:4px 0">جارٍ التحميل...</p></div></div>
+      <details class="box"><summary style="font-weight:800;cursor:pointer;min-height:32px">تعديل بياناتي</summary>
+        <form id="meF" novalidate><label for="mn">الاسم</label><input class="f" id="mn" value="${esc(me.name)}">
+        <label for="ma">العنوان</label><input class="f" id="ma" value="${esc(me.address)}">
+        <div class="err" id="merr"></div><button class="btn" type="submit">حفظ</button></form></details>
+      <button class="btn o" data-logout style="margin-bottom:12px">تسجيل الخروج</button>`;
+    DB.custOrders(me.token).then(list => {
+      const el = $('#myOrders'); if (!el) return;
+      el.innerHTML = list.length ? list.map(o => { const st = STAT[o.status] || [o.status, '#666']; return `<div class="oc"><div class="h"><code>${esc(o.order_no)}</code><span class="price" style="color:var(--pri2)">${money(o.total)}</span></div>
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:13px;color:var(--mute)"><span>${new Date(o.created_at).toLocaleDateString('ar-EG', {day: 'numeric', month: 'long'})} • ${(o.items || []).map(i => esc(i.name) + ' ×' + esc(i.qty)).join('، ')}</span>
+        <b style="flex:none;color:#fff;background:${st[1]};border-radius:99px;padding:1px 10px;font-size:12px">${esc(st[0])}</b></div></div>`; }).join('') : '<p style="color:var(--mute);margin:4px 0">لا توجد طلبات بعد.</p>';
+    }).catch(x => { const el = $('#myOrders'); if (el) el.innerHTML = '<p class="err">تعذر تحميل الطلبات</p>'; });
+  }
   const wa = (S.whatsapp || '').replace(/\D/g, '');
-  $('#contact').innerHTML = `<h3 style="font-size:16px;margin-bottom:4px">تواصل مع المكتبة</h3>
+  $('#contact').innerHTML = `<h3 style="font-size:16px;margin-bottom:4px">تواصل معنا</h3>
     ${wa ? `<a href="https://wa.me/${wa}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="#25d366"><path d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3z"/></svg><span>واتساب<small dir="ltr" style="text-align:right">+${esc(wa)}</small></span></a>` : ''}
     ${S.phone ? `<a href="tel:${esc(S.phone)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2"/></svg><span>اتصال<small dir="ltr" style="text-align:right">${esc(S.phone)}</small></span></a>` : ''}
-    ${S.address ? `<div class="it"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>العنوان<small>${esc(S.address)}</small></span></div>` : ''}
-    <a href="admin.html" style="opacity:.6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>دخول الإدارة</span></a>`;
+    ${S.address ? `<div class="it"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg><span>العنوان<small>${esc(S.address)}</small></span></div>` : ''}`;
+}
+function setMe(m) { me = m; LSset('zaad_me', m); }
+async function submitAuth(e) {
+  e.preventDefault();
+  const v = k => ($('#' + k)?.value || '').trim(), err = $('#aerr'), btn = e.target.querySelector('[type=submit]');
+  if (!/^[0-9+\s]{7,16}$/.test(v('ap'))) return err.textContent = 'رقم الجوال غير صحيح';
+  if (v('aw').length < 4) return err.textContent = 'كلمة المرور 4 أحرف على الأقل';
+  btn.disabled = true;
+  try {
+    const m = authMode === 'reg' ? await DB.custRegister(v('ap'), v('an'), $('#aw').value, v('aa')) : await DB.custLogin(v('ap'), $('#aw').value);
+    setMe(m); authMode = 'login'; toast('أهلاً ' + m.name);
+    if (afterLogin) { const t = afterLogin; afterLogin = null; go(t); } else renderAcc();
+  } catch (x) { err.textContent = x.message; btn.disabled = false; }
 }
 
 /* صفحة المنتج */
@@ -512,16 +548,14 @@ function setQty(id, n) {
 async function submitOrder(e) {
   e.preventDefault();
   const v = k => $('#' + k).value.trim(), err = $('#cerr');
-  if (!v('cn')) return err.textContent = 'اكتب اسمك';
-  if (!/^[0-9+\s]{7,15}$/.test(v('cp'))) return err.textContent = 'رقم الجوال غير صحيح';
+  if (!me) return go('acc');
   if (!v('ca')) return err.textContent = 'اكتب عنوان التوصيل';
-  LSset('abusami_cust', {cn: v('cn'), cp: v('cp'), ca: v('ca')});
   const items = cartItems().map(({p, n}) => ({id: p.id, name: p.name, price: Number(p.price), qty: n}));
   const sub = items.reduce((a, x) => a + x.price * x.qty, 0), del = Number(S.delivery_fee || 0);
   const btn = e.target.querySelector('[type=submit]'); btn.disabled = true; btn.textContent = 'جارٍ إرسال الطلب...';
   try {
-    const o = await DB.createOrder({customer_name: v('cn'), phone: v('cp'), address: v('ca'), notes: v('cx'), items, subtotal: sub, delivery_fee: del, total: sub + del});
-    myOrders.unshift({order_no: o.order_no, total: o.total, items, at: Date.now()}); LSset('abusami_orders', myOrders.slice(0, 50));
+    const o = await DB.createOrder({address: v('ca'), notes: v('cx'), items, subtotal: sub, delivery_fee: del, total: sub + del}, me.token);
+    if (!me.address) setMe({...me, address: v('ca')});
     const msg = `طلب جديد — ${S.store_name || 'زاد ZAAD'}\nرقم الطلب: ${o.order_no}\nالاسم: ${o.customer_name}\nالجوال: ${o.phone}\nالعنوان: ${o.address}\n\n` +
       items.map(i => `• ${i.name} × ${i.qty} = ${money(i.price * i.qty)}`).join('\n') + `\n\nالتوصيل: ${money(del)}\nالإجمالي: ${money(sub + del)}` + (o.notes ? `\nملاحظات: ${o.notes}` : '');
     const wa = (S.whatsapp || '').replace(/\D/g, '');
@@ -530,13 +564,16 @@ async function submitOrder(e) {
       <p style="color:var(--mute)">سنتواصل معك على ${esc(o.phone)} لتأكيد الطلب وموعد التوصيل.</p>
       ${wa ? `<a class="btn g" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(msg)}">أرسل الطلب عبر واتساب لتأكيد أسرع</a>` : ''}
       <button class="btn o" data-go="home" style="margin-top:10px">متابعة التسوق</button></div>`;
-  } catch (x) { btn.disabled = false; btn.textContent = 'تأكيد الطلب'; err.textContent = 'تعذر إرسال الطلب: ' + x.message; }
+  } catch (x) { btn.disabled = false; btn.textContent = 'تأكيد الطلب'; err.textContent = 'تعذر إرسال الطلب: ' + x.message; if (/سجّل الدخول/.test(x.message)) { setMe(null); } }
 }
 
 document.addEventListener('click', e => {
   const t = e.target.closest('button,a'); if (!t) return;
   const d = t.dataset;
   if (d.go) { if (t.tagName === 'A') e.preventDefault(); return go(d.go); }
+  if (d.login) { afterLogin = d.login; authMode = 'login'; return go('acc'); }
+  if (d.auth) { authMode = d.auth; return renderAcc(); }
+  if ('logout' in d) { setMe(null); authMode = 'login'; toast('تم تسجيل الخروج'); return renderAcc(); }
   if (d.add) { setQty(d.add, 1); toast('تمت الإضافة للسلة ✓'); return; }
   if (d.inc) return setQty(d.inc, qty(d.inc) + 1);
   if (d.dec) return setQty(d.dec, qty(d.dec) - 1);
@@ -559,10 +596,15 @@ document.addEventListener('click', e => {
     else navigator.clipboard.writeText(txt).then(() => toast('تم نسخ رابط المنتج'), () => toast('انسخ الرابط من شريط العنوان'));
   }
 });
-document.addEventListener('submit', e => { if (e.target.id === 'co') submitOrder(e); if (e.target.id === 'sform') { e.preventDefault(); $('#q').blur(); } });
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'authF') return submitAuth(e);
+  if (e.target.id === 'meF') { e.preventDefault(); try { setMe(await DB.custUpdate(me.token, $('#mn').value.trim(), $('#ma').value.trim())); toast('تم الحفظ'); renderAcc(); } catch (x) { $('#merr').textContent = x.message; } return; }
+  if (e.target.id === 'co') submitOrder(e); if (e.target.id === 'sform') { e.preventDefault(); $('#q').blur(); } });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeProduct(); });
 $('#q').addEventListener('input', () => { const q = $('#q').value.trim(); $('#qclr').hidden = !q; if (q) { if (view !== 'list') { list = {kind: 'all', cat: 'all'}; go('list'); $('#q').focus(); } else renderList(); } });
 $('#sort').addEventListener('change', renderList);
+let taps = 0, tapT = null;
+document.querySelector('.brand').addEventListener('click', () => { taps++; clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 2500); if (taps >= 7) { taps = 0; location.href = 'admin.html'; } });
 window.addEventListener('popstate', () => { if (openP && !/^#p-/.test(location.hash)) closeProduct(true); else fromHash(); });
 window.addEventListener('scroll', () => $('#hdr').classList.toggle('min', window.scrollY > 60), {passive: true});
 function fromHash() { const m = location.hash.match(/^#p-(.+)$/); if (m && prods.some(p => p.id === m[1])) openProduct(m[1], true); }
@@ -584,6 +626,7 @@ function fromHash() { const m = location.hash.match(/^#p-(.+)$/); if (m && prods
     Object.keys(cart).forEach(id => { if (!prods.some(p => p.id === id)) delete cart[id]; });
     favs = favs.filter(id => prods.some(p => p.id === id));
     renderSlides(); refresh(); autoSlide(); fromHash();
+    if (me) DB.custMe(me.token).then(m => { if (!m) { setMe(null); if (view === 'acc') renderAcc(); } else setMe(m); }).catch(() => {});
   } catch (x) {
     $('#gAll').innerHTML = `<div class="empty">تعذر تحميل المنتجات. تأكد من الاتصال بالإنترنت.<br><button class="btn" style="margin-top:12px;max-width:220px;margin-inline:auto" onclick="location.reload()">إعادة المحاولة</button></div>`;
   }

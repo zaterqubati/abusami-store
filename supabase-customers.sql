@@ -1,0 +1,4 @@
+-- حسابات الزبائن (طُبّق على قاعدة البيانات بتاريخ 2026-12-15)
+-- جدول customers + دوال: customer_register, customer_login, customer_me, customer_update, customer_orders, place_order
+-- الطلبات تمر فقط عبر place_order بحساب الزبون، والزبون يرى طلباته فقط.
+-- انظر سجل migrations في Supabase: customer_accounts

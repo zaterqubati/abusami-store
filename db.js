@@ -23,7 +23,7 @@
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
   /* ---------- الوضع التجريبي ---------- */
-  const KEY = 'zaad_demo_v4';
+  const KEY = 'zaad_demo_v5';
   let mem = null;
   function seed() {
     const cats = ['أدوات كتابية', 'دفاتر وكراسات', 'كتب وقصص', 'حقائب مدرسية', 'رسم وفنون', 'مستلزمات المكاتب', 'آلات حاسبة']
@@ -141,12 +141,58 @@
       chk(await (await client()).from('settings').upsert({ ...pick(st, ['store_name', 'whatsapp', 'phone', 'address', 'delivery_fee', 'currency', 'announcement', 'extra']), id: 1 }));
     },
 
-    async createOrder(o) {
+    /* الطلب يمر عبر حساب الزبون (token) */
+    async createOrder(o, token) {
       const order = { ...o, order_no: 'ZD-' + Date.now().toString(36).toUpperCase().slice(-6), status: 'new' };
-      if (!ONLINE) { const d = L(); d.orders.unshift({ ...order, id: uid(), created_at: new Date().toISOString() }); save(); return order; }
-      chk(await (await client()).from('orders').insert(order));
-      return order;
+      if (!ONLINE) {
+        const d = L(), c = (d.customers || []).find(x => x.token === token);
+        if (!c) throw new Error('سجّل الدخول لإتمام الطلب');
+        const row = { ...order, customer_id: c.id, customer_name: c.name, phone: c.phone, address: o.address || c.address, id: uid(), created_at: new Date().toISOString() };
+        d.orders.unshift(row); if (!c.address && o.address) c.address = o.address; save(); return row;
+      }
+      const r = await (await client()).rpc('place_order', { p_token: token, p_order: order });
+      return chk(r);
     },
+
+    /* ===== حسابات الزبائن ===== */
+    async custRegister(phone, name, pass, address) {
+      if (!ONLINE) {
+        const d = L(); d.customers = d.customers || [];
+        const ph = String(phone).replace(/\D/g, '').slice(-9);
+        if (ph.length < 9) throw new Error('رقم الجوال غير صحيح');
+        if ((name || '').trim().length < 2) throw new Error('اكتب اسمك');
+        if ((pass || '').length < 4) throw new Error('كلمة المرور 4 أحرف على الأقل');
+        if (d.customers.some(c => c.phone === ph)) throw new Error('هذا الرقم مسجل مسبقاً، سجّل الدخول');
+        const c = { id: uid(), phone: ph, name: name.trim(), address: (address || '').trim(), pass, token: uid() + uid() };
+        d.customers.push(c); save(); return { token: c.token, name: c.name, phone: c.phone, address: c.address };
+      }
+      return chk(await (await client()).rpc('customer_register', { p_phone: phone, p_name: name, p_pass: pass, p_address: address || '' }));
+    },
+    async custLogin(phone, pass) {
+      if (!ONLINE) {
+        const ph = String(phone).replace(/\D/g, '').slice(-9), c = (L().customers || []).find(x => x.phone === ph && x.pass === pass);
+        if (!c) throw new Error('رقم الجوال أو كلمة المرور غير صحيحة');
+        return { token: c.token, name: c.name, phone: c.phone, address: c.address };
+      }
+      return chk(await (await client()).rpc('customer_login', { p_phone: phone, p_pass: pass }));
+    },
+    async custMe(token) {
+      if (!ONLINE) { const c = (L().customers || []).find(x => x.token === token); return c ? { token, name: c.name, phone: c.phone, address: c.address } : null; }
+      return chk(await (await client()).rpc('customer_me', { p_token: token }));
+    },
+    async custUpdate(token, name, address) {
+      if (!ONLINE) { const c = (L().customers || []).find(x => x.token === token); if (!c) throw new Error('انتهت الجلسة'); c.name = name || c.name; c.address = address; save(); return { token, name: c.name, phone: c.phone, address: c.address }; }
+      return chk(await (await client()).rpc('customer_update', { p_token: token, p_name: name, p_address: address }));
+    },
+    async custOrders(token) {
+      if (!ONLINE) { const c = (L().customers || []).find(x => x.token === token); return c ? L().orders.filter(o => o.customer_id === c.id) : []; }
+      return chk(await (await client()).rpc('customer_orders', { p_token: token })) || [];
+    },
+    async customers() {
+      if (!ONLINE) return (L().customers || []).map(({ pass, token, ...c }) => c);
+      return chk(await (await client()).from('customers').select('id,phone,name,address,created_at').order('created_at', { ascending: false }));
+    },
+
     async orders() {
       if (!ONLINE) return [...L().orders];
       return chk(await (await client()).from('orders').select('*').order('created_at', { ascending: false }).limit(500));
